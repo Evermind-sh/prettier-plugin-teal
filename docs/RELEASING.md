@@ -48,7 +48,7 @@ trust a workflow that exists.
 
 1. **GitHub** (repo admin, `gh auth login` done): `tools/setup-release.sh github --apply`. It creates the `npm`
    environment (deployment branches limited to `main`), turns on private vulnerability reporting (which SECURITY.md
-   points reporters to) and adds a tag ruleset so only admins and the GitHub Actions app can create, move or delete `v*`
+   points reporters to) and adds a tag ruleset so only admins can move or delete `v*`
    tags. Optionally add yourself as a required reviewer on the `npm` environment (Settings → Environments → npm), so the
    stage job waits for a click. Keep the repo public: npm only generates provenance for public repos.
 2. **Create the npm organization** (not scriptable): the package is `@evermind-sh/prettier-plugin-teal`, so the
@@ -63,8 +63,10 @@ trust a workflow that exists.
    it appears under the package's Settings → Trusted Publisher.
 5. **Disallow tokens** (not scriptable): npmjs.com → the package → Settings → Publishing access → **Require two-factor
    authentication and disallow tokens**. Trusted publishing keeps working; no token, stolen or not, can publish.
-6. **If `main` gets a ruleset** (for example one that requires the Nx Cloud check), give the GitHub Actions app a bypass
-   for it, or the `release` job cannot push the release commit.
+6. **Keep `main` free of rules that block direct pushes** (a ruleset or branch protection that requires pull requests
+   or status checks). The `release` job pushes the release commit with the Actions token, and GitHub does not let the
+   Actions app bypass a ruleset, so such a rule makes the job fail. If `main` needs one, change the job to push with a
+   GitHub App token first.
 7. **Run the first release within 2 days of step 4**, or npm expires the trusted publisher and you repeat step 4:
    **Release** with **first-release** ticked and **version** `0.1.0` (or the one you want), first with **Dry run** ticked
    and then cleared. Then approve the staged version as above.

@@ -7,8 +7,8 @@
 #   tools/setup-release.sh trust       npm: add the trusted publisher (release.yml, environment npm, stage-only)
 #
 # Run `github` as a repo admin with `gh auth login` done, and the npm steps from an account that owns the package with
-# 2FA on and npm 11.15 or later. Not scriptable, see docs/RELEASING.md: npm's "disallow tokens" setting, a bypass for
-# the GitHub Actions app if `main` gets a ruleset, approving a staged version, and the first Release run.
+# 2FA on and npm 11.15 or later. Not scriptable, see docs/RELEASING.md: npm's "disallow tokens" setting, keeping
+# `main` free of rules that block the release job's push, approving a staged version, and the first Release run.
 set -euo pipefail
 
 # `gh api` and `npm` would otherwise open a pager on a terminal and wait for `q`.
@@ -32,17 +32,17 @@ github() {
     echo "  (the main policy may already exist)"
   # SECURITY.md points reporters here.
   run gh api --silent -X PUT "repos/$REPO/private-vulnerability-reporting"
-  # Only repository admins (role 5) and the GitHub Actions app (id 15368) may create, move or delete v* tags.
+  # Only repository admins (role 5) may move or delete a v* tag once it exists. Creating one is not restricted: the
+  # release job creates the tag with the Actions token, and GitHub does not let the Actions app bypass a ruleset.
   if $APPLY && gh api "repos/$REPO/rulesets" --jq '.[].name' | grep -qx 'release tags'; then
     echo "+ ruleset 'release tags' already exists"
   else
     ruleset='{"name":"release tags","target":"tag","enforcement":"active",
       "conditions":{"ref_name":{"include":["refs/tags/v*"],"exclude":[]}},
-      "rules":[{"type":"creation"},{"type":"update"},{"type":"deletion"}],
-      "bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"always"},
-                       {"actor_id":15368,"actor_type":"Integration","bypass_mode":"always"}]}'
+      "rules":[{"type":"update"},{"type":"deletion"}],
+      "bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"always"}]}'
     printf '+ gh api -X POST repos/%s/rulesets --input - <<< %s\n' "$REPO" "$(jq -c . <<<"$ruleset")"
-    if $APPLY; then gh api -X POST "repos/$REPO/rulesets" --input - <<<"$ruleset" >/dev/null; fi
+    if $APPLY; then gh api -X POST "repos/$REPO/rulesets" --input - --jq '"created ruleset: " + .name' <<<"$ruleset"; fi
   fi
 }
 
