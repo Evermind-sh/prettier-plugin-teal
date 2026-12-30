@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check (${{ matrix.lua }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # tl runs on LuaJIT and Lua 5.1 to 5.4; test the interpreter most people use and both ends of the range.
+        lua: [luajit, lua5.1, lua5.4]
+    env:
+      TEAL_LUA: ${{ matrix.lua }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install ${{ matrix.lua }}
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ${{ matrix.lua }}
+      - run: pnpm install --frozen-lockfile
+      - name: Type-check, test, build and smoke-test the built package
+        run: pnpm nx run-many -t typecheck test smoke
+      - name: Check formatting
+        if: matrix.lua == 'luajit'
+        run: pnpm format:check
+      - name: List the package contents
+        if: matrix.lua == 'luajit'
+        run: npm pack --dry-run ./dist/packages/prettier-plugin-teal

@@ -1,0 +1,41 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "prettier-plugin-teal",
+  "projectType": "library",
+  "sourceRoot": "packages/prettier-plugin-teal/src",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": ["tsc -p packages/prettier-plugin-teal/tsconfig.json", "tsc -p tsconfig.json"]
+      },
+      "inputs": ["default", "{workspaceRoot}/tools/**/*.ts", "{workspaceRoot}/tsconfig.json"]
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "rm -rf dist/packages/prettier-plugin-teal",
+          "tsc -p packages/prettier-plugin-teal/tsconfig.lib.json",
+          "node tools/assemble.ts packages/prettier-plugin-teal dist/packages/prettier-plugin-teal"
+        ],
+        "parallel": false
+      },
+      "outputs": ["{workspaceRoot}/dist/packages/prettier-plugin-teal"]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run",
+        "cwd": "packages/prettier-plugin-teal"
+      }
+    },
+    "smoke": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/smoke.ts dist/packages/prettier-plugin-teal"
+      }
+    }
+  }
+}

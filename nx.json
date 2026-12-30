@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "production": ["default", "!{projectRoot}/spec/**/*", "!{projectRoot}/vitest.config.ts"],
+    "sharedGlobals": ["{workspaceRoot}/tsconfig.base.json", "{workspaceRoot}/package.json"],
+    "lua": [{ "runtime": "luajit -v 2>/dev/null || lua -v 2>&1 || echo no lua" }, { "env": "TEAL_LUA" }]
+  },
+  "targetDefaults": {
+    "build": {
+      "cache": true,
+      "inputs": [
+        "production",
+        "{workspaceRoot}/README.md",
+        "{workspaceRoot}/LICENSE",
+        "{workspaceRoot}/tools/assemble.ts"
+      ]
+    },
+    "typecheck": { "cache": true, "inputs": ["default"] },
+    "test": { "cache": true, "inputs": ["default", "lua"] }
+  },
+  "release": {
+    "projects": ["prettier-plugin-teal"],
+    "releaseTag": { "pattern": "v{version}" },
+    "version": {
+      "conventionalCommits": true
+    },
+    "changelog": {
+      "workspaceChangelog": {
+        "file": "{workspaceRoot}/CHANGELOG.md",
+        "createRelease": "github",
+        "renderOptions": { "authors": false }
+      },
+      "projectChangelogs": false
+    },
+    "git": {
+      "commitMessage": "chore(release): {version}"
+    }
+  },
+  "analytics": false
+}
