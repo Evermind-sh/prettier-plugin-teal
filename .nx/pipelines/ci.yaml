@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://cloud.nx.app/nx-cloud/static/schemas/workflow.schema.json
 #
-# CI for prettier-plugin-teal, on Nx Cloud CI. The repo has no GitHub Actions workflows.
+# CI for prettier-plugin-teal, on Nx Cloud CI. It replaces .github/workflows/ci.yml; only the release workflow
+# (.github/workflows/release.yml) stays on GitHub Actions, because npm trusted publishing needs it (docs/RELEASING.md).
 #
 # One job on one Ubuntu machine. The specs spawn a Lua interpreter, so `workers: false` keeps every task on that machine
 # (a tool installed in a job step does not exist on a worker). There is one Nx project, so distribution adds nothing.

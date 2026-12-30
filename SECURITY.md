@@ -14,7 +14,10 @@ reply within a week, and a fix or a plan once the report is confirmed.
 ## How releases are protected
 
 - The package has no runtime dependencies. tl, the Teal compiler it runs, is vendored unmodified.
-- The repo holds no npm token, and nothing in it publishes to npm. Releases are cut by a maintainer and are not
-  automated yet (see [docs/releasing.md](docs/releasing.md)).
-- Installs in this repo refuse versions published less than a day ago or with weaker trust than earlier ones
-  (`pnpm-workspace.yaml`).
+- Releases are built and published only by the `release.yml` workflow on GitHub-hosted runners, through
+  [npm trusted publishing](https://docs.npmjs.com/trusted-publishers). The repo holds no npm token.
+- The workflow can only stage a release (`npm stage publish`). A maintainer approves it on npm with two-factor
+  authentication before it goes live.
+- Every release carries a [provenance attestation](https://docs.npmjs.com/generating-provenance-statements) linking it
+  to the commit and workflow run that built it. Verify it with `npm audit signatures`.
+- The workflow's actions are pinned to commit SHAs, and its jobs get only the permissions they need.
