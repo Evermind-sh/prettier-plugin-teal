@@ -1,0 +1,40 @@
+name: Bug report
+description: The plugin printed something wrong, lost code or a comment, or failed on valid Teal
+labels: [bug]
+body:
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The smallest .tl input that shows the problem.
+      render: teal
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: What the plugin printed, or the error it gave.
+      render: teal
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What you expected instead, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Prettier configuration
+      description: Your .prettierrc or the options you passed.
+      render: json
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: prettier-plugin-teal, Prettier, Node.js and Lua (`luajit -v` or `lua -v`).
+    validations:
+      required: true

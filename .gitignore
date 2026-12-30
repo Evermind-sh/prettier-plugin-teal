@@ -1,1 +1,8 @@
 .DS_Store
+node_modules/
+dist/
+coverage/
+.nx/
+*.tgz
+vitest.config.*.timestamp*
+.vitest

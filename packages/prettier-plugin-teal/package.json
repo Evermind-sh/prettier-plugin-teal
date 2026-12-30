@@ -1,0 +1,50 @@
+{
+  "name": "prettier-plugin-teal",
+  "version": "0.0.0",
+  "description": "A Prettier plugin that formats Teal (.tl), parsing with the Teal compiler's own parser",
+  "keywords": [
+    "prettier",
+    "prettier-plugin",
+    "teal",
+    "tl",
+    "lua",
+    "luajit",
+    "formatter"
+  ],
+  "homepage": "https://github.com/Evermind-sh/prettier-plugin-teal#readme",
+  "bugs": {
+    "url": "https://github.com/Evermind-sh/prettier-plugin-teal/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Evermind-sh/prettier-plugin-teal.git",
+    "directory": "packages/prettier-plugin-teal"
+  },
+  "license": "MIT",
+  "author": "Evermind",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "files": [
+    "src",
+    "vendor"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "prettier": "^3.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

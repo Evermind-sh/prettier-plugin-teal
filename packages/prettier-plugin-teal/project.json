@@ -1,0 +1,80 @@
+{
+  "name": "prettier-plugin-teal",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/prettier-plugin-teal/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/packages/prettier-plugin-teal",
+        "main": "packages/prettier-plugin-teal/src/index.ts",
+        "tsConfig": "packages/prettier-plugin-teal/tsconfig.lib.json",
+        "assets": [
+          {
+            "input": "packages/prettier-plugin-teal/src",
+            "glob": "parse.lua",
+            "output": "src"
+          },
+          {
+            "input": "packages/prettier-plugin-teal/vendor",
+            "glob": "*",
+            "output": "vendor"
+          },
+          {
+            "input": ".",
+            "glob": "README.md",
+            "output": "."
+          },
+          {
+            "input": ".",
+            "glob": "LICENSE",
+            "output": "."
+          }
+        ]
+      }
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/{projectRoot}"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/tools/**/*.ts"],
+      "options": {
+        "commands": [
+          "tsc -p packages/prettier-plugin-teal/tsconfig.lib.json --noEmit",
+          "tsc -p packages/prettier-plugin-teal/tsconfig.spec.json --noEmit",
+          "tsc -p tools/tsconfig.json"
+        ]
+      }
+    },
+    "verify-package": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "cache": true,
+      "inputs": ["production", "{workspaceRoot}/tools/verify-package.ts"],
+      "options": {
+        "command": "node tools/verify-package.ts dist/packages/prettier-plugin-teal"
+      }
+    },
+    "smoke": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/smoke.ts dist/packages/prettier-plugin-teal"
+      }
+    }
+  },
+  "tags": [],
+  "release": {
+    "version": {
+      "manifestRootsToUpdate": ["dist/{projectRoot}"],
+      "currentVersionResolver": "git-tag",
+      "fallbackCurrentVersionResolver": "disk"
+    }
+  }
+}
