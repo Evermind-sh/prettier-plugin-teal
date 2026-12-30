@@ -79,7 +79,16 @@ jobs:
         # The same checks as the verify-package and smoke targets, run directly: no Nx cache sits between them and the
         # dist/ that Nx Release just wrote. (The targets' cache keys cover the build they depend on, but this step
         # runs without it, so there would be nothing for the key to cover.)
+        # A dry run writes no version, so dist/ still has the source manifest's placeholder (0.0.0, already on npm) and
+        # the stage job's dry run would be refused. Stamp an exact version into this throwaway dist/ so it checks the
+        # real one. (Bump keywords and "auto" can't be known without the real run, so they stay as they are.)
+        env:
+          SPECIFIER: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry-run }}
         run: |
+          if [ "$DRY_RUN" = true ] && [[ "$SPECIFIER" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            npm pkg set version="$SPECIFIER" --prefix dist/packages/prettier-plugin-teal
+          fi
           node tools/verify-package.ts dist/packages/prettier-plugin-teal
           node tools/smoke.ts dist/packages/prettier-plugin-teal
           mkdir -p out
