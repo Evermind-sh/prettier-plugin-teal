@@ -56,8 +56,9 @@ trust a workflow that exists.
    free plan (public packages need no paid plan). Make yourself an owner, turn on 2FA for the account, and
    (Organization → Settings) require 2FA for members.
 3. **Create the package on npm** (an npm account with 2FA, npm 11.15 or later): `tools/setup-release.sh bootstrap
---apply`. npm configures trusted publishing per package and the package does not exist until something is staged, so
-   this stages a placeholder and rejects it. Nothing becomes public.
+--apply`. `npm trust` only works on a package that exists, and a staged version that is rejected never becomes one,
+   so this publishes the built `0.0.0` as a placeholder (2FA in the browser, no provenance outside CI). After the first
+   real release, deprecate it: `npm deprecate @evermind-sh/prettier-plugin-teal@0.0.0 "placeholder, use 0.1.0 or later"`.
 4. **Add the trusted publisher**: `tools/setup-release.sh trust --apply`. It allows only `release.yml` in the `npm`
    environment, and only `npm stage publish`, so every automated publish needs a maintainer's 2FA approval. On npmjs.com
    it appears under the package's Settings → Trusted Publisher.

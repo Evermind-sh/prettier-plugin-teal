@@ -2,7 +2,7 @@
 # One-time release setup (docs/RELEASING.md). Each step prints what it would run; add --apply to run it.
 #
 #   tools/setup-release.sh github      GitHub: the `npm` environment, private vulnerability reporting, the v* tag ruleset
-#   tools/setup-release.sh bootstrap   npm: stage a placeholder so the package exists, then reject it (needs the
+#   tools/setup-release.sh bootstrap   npm: publish a 0.0.0 placeholder so the package exists (needs the
 #                                      @evermind-sh npm organization, see docs/RELEASING.md)
 #   tools/setup-release.sh trust       npm: add the trusted publisher (release.yml, environment npm, stage-only)
 #
@@ -11,8 +11,8 @@
 # `main` free of rules that block the release job's push, approving a staged version, and the first Release run.
 set -euo pipefail
 
-# `gh api` and `npm` would otherwise open a pager on a terminal and wait for `q`.
-export GH_PAGER=cat PAGER=cat NPM_CONFIG_PAGER=cat
+# `gh api` would otherwise open a pager on a terminal and wait for `q`.
+export GH_PAGER=cat PAGER=cat
 
 REPO="${REPO:-Evermind-sh/prettier-plugin-teal}"
 PKG=@evermind-sh/prettier-plugin-teal
@@ -47,20 +47,13 @@ github() {
 }
 
 bootstrap() {
-  # npm sets up trusted publishing per package, and the package does not exist until something is staged or published.
-  # The placeholder is rejected, never approved, so nothing becomes public.
+  # `npm trust` needs the package to exist on the registry, and a staged version that is rejected never becomes a
+  # package, so this publishes the built 0.0.0 for real (2FA in the browser, no provenance outside CI). After the first
+  # real release, deprecate it: npm deprecate @evermind-sh/prettier-plugin-teal@0.0.0 "placeholder, use 0.1.0 or later".
   run npm whoami
-  run npm org ls evermind-sh
   run pnpm install --frozen-lockfile
   run pnpm nx run prettier-plugin-teal:build
-  run npm stage publish "./$DIST" --provenance=false
-  run npm stage list "$PKG"
-  if $APPLY; then
-    read -rp "Id of the staged placeholder to reject: " id
-    run npm stage reject "$id"
-  else
-    echo "+ npm stage reject <id of the staged placeholder>"
-  fi
+  run npm publish "./$DIST" --access public --provenance=false
 }
 
 trust() {
