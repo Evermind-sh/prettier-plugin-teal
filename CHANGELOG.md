@@ -1,3 +1,9 @@
+## 0.2.0 (2026-12-30)
+
+### 🚀 Features
+
+- support Teal range formatting and prettier-ignore and reuse Lua across files ([#12](https://github.com/Evermind-sh/prettier-plugin-teal/pull/12))
+
 ## 0.1.0 (2026-12-30)
 
 ### 🚀 Features
