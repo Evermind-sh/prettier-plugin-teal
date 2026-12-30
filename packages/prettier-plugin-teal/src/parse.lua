@@ -8,6 +8,27 @@
 -- stderr and exits 1.
 --
 -- Runs under LuaJIT or Lua 5.1 to 5.4, from any directory.
+
+-- tl calls table.move, which Lua 5.1 lacks (tl gets it from the optional compat53 rock there). The same semantics as
+-- Lua 5.3's, overlapping ranges included.
+if not table.move then
+	table.move = function(a1, f, e, t, a2)
+		a2 = a2 or a1
+		if e >= f then
+			if t > e or t <= f or a1 ~= a2 then
+				for i = 0, e - f do
+					a2[t + i] = a1[f + i]
+				end
+			else
+				for i = e - f, 0, -1 do
+					a2[t + i] = a1[f + i]
+				end
+			end
+		end
+		return a2
+	end
+end
+
 local tl = dofile(assert(arg[1], "usage: parse.lua <tl.lua> [filename] [source file]"))
 
 -- arg[2] names the file in errors; arg[3], when given, is where to read the text (the plugin's temporary copy),
