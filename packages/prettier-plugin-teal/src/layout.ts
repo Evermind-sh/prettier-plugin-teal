@@ -52,7 +52,26 @@ export abstract class Layout extends Cursor {
 
   // --- comments ---
 
+  directive(k: number): boolean {
+    return this.comment(k).text.trim() === "-- prettier-ignore" && !this.isTrailing(k);
+  }
+
+  ignored(tok: number): boolean {
+    for (let k = this.lastComment.get(tok); k !== undefined && k >= 0 && this.comment(k).tok === tok; k--) {
+      if (this.directive(k)) return true;
+    }
+    return false;
+  }
+
+  raw(tok: number, next: number, list = false): Doc {
+    this.take(next - 1);
+    let last = next - 1;
+    if (list && last > tok && [",", ";"].includes(this.keyword(last))) last--;
+    return verbatim(this.source.slice(this.offset(tok), this.offset(last) + this.keyword(last).length));
+  }
+
   commentDoc(k: number): Doc {
+    if (this.directive(k)) return this.comment(k).text;
     // A prose comment longer than the print width is filled across lines rather than left over-long; everything else,
     // including a block comment and a directive, is printed exactly as written (filledComment). A TRAILING comment is
     // never reflowed: its `x` is a column in the code line, and a second line emitted there would land in the code.
@@ -74,7 +93,7 @@ export abstract class Layout extends Cursor {
   joinsParagraph(prev: number, k: number): boolean {
     // Only own-line comments: a trailing comment shares its line with the code before it, and joining it would pull the
     // `--` out of the line and leave the comment's words as code (which is exactly the corruption this guards).
-    if (this.isTrailing(prev) || this.isTrailing(k)) return false;
+    if (this.directive(prev) || this.directive(k) || this.isTrailing(prev) || this.isTrailing(k)) return false;
     const a = this.comment(prev);
     const b = this.comment(k);
     if (b.y !== a.y + 1) return false;
@@ -159,9 +178,12 @@ export abstract class Layout extends Cursor {
         },
       );
     };
-    for (const item of items) {
+    for (const [i, item] of items.entries()) {
       comments(this.take(item.tok));
-      add(item.build(), this.blankBeforeToken(item.tok));
+      add(
+        this.ignored(item.tok) ? this.raw(item.tok, items[i + 1]?.tok ?? close) : item.build(),
+        this.blankBeforeToken(item.tok),
+      );
     }
     comments(this.take(close));
     const body: Doc[] = [];
@@ -234,7 +256,7 @@ export abstract class Layout extends Cursor {
       );
       return blank as boolean | null;
     };
-    for (const node of nodes) {
+    for (const [i, node] of nodes.entries()) {
       const lead: Doc[] = [];
       const tok = this.first(node);
       let blank = comments(this.take(tok), lead);
@@ -242,7 +264,7 @@ export abstract class Layout extends Cursor {
       else if (this.blankBeforeToken(tok)) lead.push(hardline);
       parts.push({
         lead,
-        doc: print(node),
+        doc: this.ignored(tok) ? this.raw(tok, nodes[i + 1] ? this.first(nodes[i + 1]) : close, true) : print(node),
         trail: [],
         blank: blank && parts.length > 0,
       });

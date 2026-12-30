@@ -1,7 +1,8 @@
 // Specs for the Teal Prettier plugin: every fixture formats idempotently to the same AST, tokens and comment words, plus
 // focused cases for comments, blank lines and layout. Run with `pnpm test`; set TEAL_LUA to test another interpreter.
 import { strict as assert } from "node:assert";
-import { readFileSync, globSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, globSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as prettier from "prettier";
@@ -264,4 +265,82 @@ test("tealTl parses with another tl.lua", () => {
   const bundled = join(here, "..", "vendor", "tl.lua");
   const parsed = parseTeal("local x = 1\n", "x.tl", { lua, tl: bundled });
   assert.ok(parsed.tokens.some((t) => t.tk === "x"));
+});
+
+test("ignore preserves multiline source and consumes internal comments once", async () => {
+  const raw = "-- prettier-ignore\nlocal x = {\n  a=  1, -- hey\n b=2\n} -- trailing\n";
+  const result = await format(raw + "local y=3");
+  expect(result).toBe(raw + "local y = 3\n");
+  expect(await format(result)).toBe(result);
+});
+
+test("ignore applies to individual fields, entries and arguments", async () => {
+  const input =
+    "local record R\n-- prettier-ignore\nx:   string\ny:number\nend\nlocal t={\n-- prettier-ignore\na=  2,b=3}\nfoo(\n-- prettier-ignore\na +  b,  3)";
+  const result = await format(input);
+  expect(result).toContain("x:   string\n\ty: number");
+  expect(result).toContain("a=  2,\n\tb = 3");
+  expect(result).toContain("a +  b,\n\t3");
+  expect(await format(result)).toBe(result);
+});
+
+const range = (text: string, selection: string) => {
+  const rangeStart = text.indexOf(selection);
+  return prettier.format(text, {
+    parser: "teal",
+    plugins: [plugin],
+    rangeStart,
+    rangeEnd: rangeStart + selection.length,
+    ...(lua ? { tealLua: lua } : {}),
+  });
+};
+
+test("ranges use UTF-16 positions and preserve surrounding statements", async () => {
+  const input = 'local s="🌿" local a=1\nlocal b=2\nlocal c=3';
+  expect(await range(input, "a=1\nlocal b")).toBe('local s="🌿" local a = 1\nlocal b = 2\nlocal c=3');
+});
+
+test("nested ranges respect ignore directives and preserve indentation", async () => {
+  const input = "if x then\n    -- prettier-ignore\n    local a=1\n    local b=2 -- tail\nend\n";
+  expect(await range(input, "a=1")).toBe(input);
+  expect(await range(input, "b=2")).toBe(input.replace("b=2", "b = 2"));
+  expect(await range(input, "a=1\n    local b")).toBe(input.replace("b=2", "b = 2"));
+});
+
+test("concurrent requests keep syntax errors and large responses separate", async () => {
+  const large = "🌿".repeat(20000);
+  await Promise.all([
+    expect(format("local =", "broken.tl")).rejects.toThrow(/broken\.tl:1:/),
+    expect(format('local s="' + large + '"')).resolves.toBe('local s = "' + large + '"\n'),
+    expect(format("local after=3")).resolves.toBe("local after = 3\n"),
+  ]);
+});
+
+test("the worker loads a custom compiler once and recovers from a missing interpreter", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "teal-worker-"));
+  try {
+    const tealTl = join(dir, "compiler.lua");
+    const log = join(dir, "loads");
+    const bundled = join(here, "..", "vendor", "tl.lua");
+    writeFileSync(
+      tealTl,
+      `local f = assert(io.open(${JSON.stringify(log)}, "a"))
+f:write("load")
+f:close()
+return dofile(${JSON.stringify(bundled)})`,
+    );
+    const opts = { parser: "teal", plugins: [plugin], tealTl, ...(lua ? { tealLua: lua } : {}) };
+    await Promise.all(
+      [1, 2, 3].map(async (i) => {
+        expect(await prettier.format("local a=" + i, opts)).toBe("local a = " + i + "\n");
+      }),
+    );
+    expect(readFileSync(log, "utf8")).toBe("load");
+    await expect(prettier.format("local a=1", { ...opts, tealLua: "no-such-lua-here" })).rejects.toThrow(
+      /no Lua interpreter found/,
+    );
+    expect(await format("local a=2")).toBe("local a = 2\n");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

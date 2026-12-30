@@ -112,21 +112,30 @@ For example, to parse with the tl a LuaRocks tree installs:
 
 ## How it works
 
-Prettier calls the plugin's parser with a file's text. The plugin writes the text to a temporary file and runs
-`parse.lua` under Lua. `parse.lua` loads `tl.lua`, lexes and parses the text, and prints the syntax tree, the tokens
-and the comments as JSON. A syntax error comes back as `file:line:col: message` and Prettier reports it.
+Prettier sends each file to a Lua process that loads `tl.lua` once and reuses it across files. Requests are
+queued, so concurrent calls to `prettier.format` share the same process. Changing the interpreter or compiler
+starts a fresh process. The worker exits after five seconds of inactivity or when the caller exits.
+`parse.lua` returns the syntax tree, tokens and comments as JSON. Syntax errors include the filename, line and column.
 
 tl's syntax tree drops some source detail, such as parameter names in function types and whether a type was written
 `type X = record` or `record X`. The printer reads those back from the token list by position. Comments are attached
 to the token after them and printed in source order, so none is dropped or moved past code. A comment longer than the
 print width is reflowed onto several lines. At most one blank line is kept wherever the source had one or more.
 
-## Limitations
+## Ignoring code and formatting a selection
 
-- Each file starts a Lua process. Formatting thousands of files at once is slower than with a formatter written in
-  JavaScript.
-- `prettier-ignore` comments are not supported yet.
-- Range formatting (`--range-start`, `--range-end`) is not supported: it leaves the file unchanged.
+Put `-- prettier-ignore` on its own line before a statement, record field, table entry or call argument to
+preserve its original spelling and spacing. The ignored code must still parse as Teal.
+
+```lua
+-- prettier-ignore
+local coordinates = { 1,  2,  3 }
+local count = #coordinates
+```
+
+Use Prettier's `--range-start` and `--range-end` (or the corresponding editor selection) to format the
+complete statements touched by a range. Selecting part of a statement inside a function formats that statement
+and keeps the surrounding function unchanged. Offsets are zero-based UTF-16 positions, with an exclusive end.
 
 ## Contributing
 

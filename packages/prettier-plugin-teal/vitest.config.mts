@@ -11,7 +11,7 @@ export default defineConfig(() => ({
     watch: false,
     environment: "node",
     include: ["spec/**/*.test.ts"],
-    // Every case spawns a Lua process; a cold machine can take a few seconds for the first.
+    // Allow for cold Lua startup and the large-file cases on slower machines.
     testTimeout: 30_000,
     reporters: ["default"],
   },

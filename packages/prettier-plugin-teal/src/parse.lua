@@ -31,31 +31,6 @@ end
 
 local tl = dofile(assert(arg[1], "usage: parse.lua <tl.lua> [filename] [source file]"))
 
--- arg[2] names the file in errors; arg[3], when given, is where to read the text (the plugin's temporary copy),
--- and stdin otherwise.
-local filename = arg[2] or "stdin.tl"
-local source
-if arg[3] then
-	local f = assert(io.open(arg[3], "rb"))
-	source = f:read("*a")
-	f:close()
-else
-	source = io.read("*a")
-end
-
-local tokens, lex_errs = tl.lex(source, filename)
-local errs = {}
-for _, e in ipairs(lex_errs or {}) do
-	errs[#errs + 1] = e
-end
-local ast = tl.parse_program(tokens, errs, filename)
-if #errs > 0 then
-	for _, e in ipairs(errs) do
-		io.stderr:write(("%s:%d:%d: %s\n"):format(filename, e.y or 0, e.x or 0, e.msg))
-	end
-	os.exit(1)
-end
-
 -- Fields that are back-references, bookkeeping or checker state rather than syntax.
 local SKIP = {
 	f = true,
@@ -136,21 +111,72 @@ function encode(v, stack, is_map)
 	return "null"
 end
 
-local toks, comments = {}, {}
-for i, t in ipairs(tokens) do
-	for _, c in ipairs(t.comments or {}) do
-		-- `tok` is the 0-based index of the token the comment precedes
-		comments[#comments + 1] = ('{"text":%s,"x":%d,"y":%d,"tok":%d}'):format(str(c.text), c.x, c.y, i - 1)
+local function parse(source, filename)
+	local tokens, lex_errs = tl.lex(source, filename)
+	local errs = {}
+	for _, e in ipairs(lex_errs or {}) do
+		errs[#errs + 1] = e
 	end
-	toks[i] = ('{"tk":%s,"kind":%s,"x":%d,"y":%d}'):format(str(t.tk), str(t.kind), t.x, t.y)
+	local ast = tl.parse_program(tokens, errs, filename)
+	if #errs > 0 then
+		local messages = {}
+		for _, e in ipairs(errs) do
+			messages[#messages + 1] = ("%s:%d:%d: %s"):format(filename, e.y or 0, e.x or 0, e.msg)
+		end
+		error(table.concat(messages, "\n"), 0)
+	end
+
+	local toks, comments = {}, {}
+	for i, t in ipairs(tokens) do
+		for _, c in ipairs(t.comments or {}) do
+			-- `tok` is the 0-based index of the token the comment precedes
+			comments[#comments + 1] = ('{"text":%s,"x":%d,"y":%d,"tok":%d}'):format(str(c.text), c.x, c.y, i - 1)
+		end
+		toks[i] = ('{"tk":%s,"kind":%s,"x":%d,"y":%d}'):format(str(t.tk), str(t.kind), t.x, t.y)
+	end
+
+	return table.concat({
+		'{"ast":',
+		encode(ast, {}),
+		',"tokens":[',
+		table.concat(toks, ","),
+		'],"comments":[',
+		table.concat(comments, ","),
+		"]}"
+	})
 end
 
-io.write(
-	'{"ast":',
-	encode(ast, {}),
-	',"tokens":[',
-	table.concat(toks, ","),
-	'],"comments":[',
-	table.concat(comments, ","),
-	"]}\n"
-)
+-- Byte lengths allow embedded newlines and avoid waiting for EOF between requests.
+if arg[2] == "--worker" and not arg[3] then
+	while true do
+		local header = io.read("*l")
+		if not header then break end
+		local n, m = header:match("^(%d+) (%d+)$")
+		local function read(size)
+			return size == "0" and "" or assert(io.read(tonumber(size)))
+		end
+		local name = read(n)
+		local ok, result = pcall(parse, read(m), name)
+		io.write(ok and result or str(tostring(result)), "\n")
+		io.flush()
+	end
+end
+
+-- arg[2] names the file in errors; arg[3], when given, is where to read the text (the plugin's temporary copy),
+-- and stdin otherwise.
+local filename = arg[2] or "stdin.tl"
+local source
+if arg[3] then
+	local f = assert(io.open(arg[3], "rb"))
+	source = f:read("*a")
+	f:close()
+else
+	source = io.read("*a")
+end
+
+local ok, result = pcall(parse, source, filename)
+if not ok then
+	io.stderr:write(result, "\n")
+	os.exit(1)
+end
+io.write(result, "\n")

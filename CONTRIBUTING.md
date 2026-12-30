@@ -34,6 +34,8 @@ those checks, say so in your pull request rather than turning the check off.
 ```
 packages/prettier-plugin-teal/
   src/index.ts        the plugin: languages, options, parser (runs parse.lua) and printer
+  src/worker.ts       reusable Lua process and request queue
+  src/range.ts        selection of complete statements for range formatting
   src/parse.lua       runs tl's lexer and parser and prints the tree, tokens and comments as JSON
   src/printer.ts      the printer, a chain of classes, one per layer of the grammar:
     cursor.ts           tokens, positions and where each comment sits
