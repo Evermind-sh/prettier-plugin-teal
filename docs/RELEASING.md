@@ -42,46 +42,33 @@ failed job (**Re-run failed jobs**): it stages the same tarball.
 
 ## One-time setup
 
-Done once, by an owner of the GitHub repo and the npm package.
+Done once, by an owner of the GitHub repo and the npm package. `tools/setup-release.sh` does the scriptable parts: each
+subcommand prints what it would run, and `--apply` runs it. Merge the release workflow to `main` first; npm can only
+trust a workflow that exists.
 
-### Before the first release
-
-1. **Keep the repo public.** npm only generates provenance for packages built from a public repo, and
-   GitHub-hosted runners are free without limit for public repos.
-2. **Create the `npm` environment** (Settings → Environments → New environment, named exactly `npm`). Under
-   **Deployment branches and tags**, allow only `main`. Optionally add yourself as a required reviewer, so the stage job
-   waits for a click before it runs.
-3. **Let the workflow push the release commit.** If `main` gets a ruleset or branch protection, give the GitHub Actions
-   app a bypass for it, or the `release` job cannot push. Add a tag ruleset on `v*` so that only maintainers and
-   Actions can create release tags.
-4. **Turn on private vulnerability reporting** (Settings → Code security), which SECURITY.md points reporters to.
-
-### Creating the package and its trusted publisher
-
-npm configures trusted publishing per package, and the package does not exist until something publishes it. Create it
-with a staged publish from a maintainer's machine, which needs 2FA to approve and no token:
-
-```sh
-pnpm install --frozen-lockfile
-pnpm nx run prettier-plugin-teal:build     # builds dist/packages/prettier-plugin-teal
-npm login                                  # an npm account with 2FA turned on
-npm stage publish ./dist/packages/prettier-plugin-teal --provenance=false
-npm stage list prettier-plugin-teal        # npm has published the 0.0.0-stage placeholder
-npm stage reject <id>                      # drop the 0.0.0 build; the first real release comes from CI
-```
-
-Then, on npmjs.com, open **prettier-plugin-teal → Settings**:
-
-1. **Trusted publisher → GitHub Actions**: organization `Evermind-sh`, repository `prettier-plugin-teal`, workflow
-   filename `release.yml`, environment `npm`. Under **Allowed actions**, leave only `npm stage publish` (always allowed);
-   do not allow `npm publish` or `npm dist-tag`. Every CI publish then needs a maintainer's 2FA approval.
-2. **Publishing access → Require two-factor authentication and disallow tokens.** Trusted publishing keeps working;
-   no token, stolen or not, can publish.
-3. Run the first real release within **2 days** of creating the trusted publisher, or the configuration expires and
-   has to be made again: **Release** with **first-release** ticked and **version** `0.1.0` (or the version you want).
+1. **GitHub** (repo admin, `gh auth login` done): `tools/setup-release.sh github --apply`. It creates the `npm`
+   environment (deployment branches limited to `main`), turns on private vulnerability reporting (which SECURITY.md
+   points reporters to) and adds a tag ruleset so only admins and the GitHub Actions app can create, move or delete `v*`
+   tags. Optionally add yourself as a required reviewer on the `npm` environment (Settings → Environments → npm), so the
+   stage job waits for a click. Keep the repo public: npm only generates provenance for public repos.
+2. **Create the package on npm** (an npm account with 2FA, npm 11.15 or later): `tools/setup-release.sh bootstrap
+--apply`. npm configures trusted publishing per package and the package does not exist until something is staged, so
+   this stages a placeholder and rejects it. Nothing becomes public.
+3. **Add the trusted publisher**: `tools/setup-release.sh trust --apply`. It allows only `release.yml` in the `npm`
+   environment, and only `npm stage publish`, so every automated publish needs a maintainer's 2FA approval. On npmjs.com
+   it appears under the package's Settings → Trusted Publisher.
+4. **Disallow tokens** (not scriptable): npmjs.com → the package → Settings → Publishing access → **Require two-factor
+   authentication and disallow tokens**. Trusted publishing keeps working; no token, stolen or not, can publish.
+5. **If `main` gets a ruleset** (for example one that requires the Nx Cloud check), give the GitHub Actions app a bypass
+   for it, or the `release` job cannot push the release commit.
+6. **Run the first release within 2 days of step 3**, or npm expires the trusted publisher and you repeat step 3:
+   **Release** with **first-release** ticked and **version** `0.1.0` (or the one you want), first with **Dry run** ticked
+   and then cleared. Then approve the staged version as above.
 
 ### Checking it worked
 
 - The package page shows the provenance badge and links to the workflow run.
+- `npm view prettier-plugin-teal version` gives the new version.
 - `npm audit signatures` in a project that installs the package reports a verified attestation for it.
-- Settings on npmjs.com list the trusted publisher with only staged publishing allowed, and tokens disallowed.
+- The package's settings on npmjs.com list the trusted publisher with only staged publishing allowed, and tokens
+  disallowed.
