@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://cloud.nx.app/nx-cloud/static/schemas/workflow.schema.json
+#
+# CI for prettier-plugin-teal, on Nx Cloud CI. It replaces .github/workflows/ci.yml; only the release workflow
+# (.github/workflows/release.yml) stays on GitHub Actions, because npm trusted publishing needs it (docs/releasing.md).
+#
+# One job on one Ubuntu machine. The specs spawn a Lua interpreter, so `workers: false` keeps every task on that machine
+# (a tool installed in a job step does not exist on a worker). There is one Nx project, so distribution adds nothing.
+name: CI
+
+on:
+  pull-requests:
+    event: PR
+  main-pushes:
+    event: PUSH
+    branches: [main]
+
+env:
+  # corepack fetches the pnpm that package.json names (pnpm 12); the image's own pnpm is older. Never wait for a prompt.
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  TEAL_LUA: luajit
+
+jobs:
+  check:
+    name: Check
+    resource-class: docker_linux_amd64/medium
+    image: ubuntu24.04-node24.22-v3
+    init-steps:
+      - name: Checkout
+        uses: nrwl/nx-cloud-workflows/v6/workflow-steps/checkout/main.yaml
+      - name: Install dependencies
+        # pnpm-workspace.yaml's supply-chain settings apply: an install that trips one fails the job, it is not loosened.
+        script: pnpm install --frozen-lockfile
+    workers: false
+    timeout-minutes: 15
+    steps:
+      - name: Install LuaJIT
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends luajit
+      - name: Type-check, test, build, verify and smoke-test the built package
+        run: pnpm nx run-many -t typecheck test verify-package smoke
+      - name: Check formatting
+        run: pnpm format:check
+      - name: List the package contents
+        run: npm pack --dry-run ./dist/packages/prettier-plugin-teal
