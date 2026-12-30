@@ -2,7 +2,8 @@
 node_modules/
 dist/
 coverage/
-.nx/
+.nx/*
+!.nx/pipelines/
 *.tgz
 vitest.config.*.timestamp*
 .vitest

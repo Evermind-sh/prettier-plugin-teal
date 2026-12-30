@@ -2,7 +2,8 @@ pnpm-lock.yaml
 CHANGELOG.md
 dist/
 coverage/
-.nx/
+.nx/*
+!.nx/pipelines/
 packages/prettier-plugin-teal/vendor/
 packages/prettier-plugin-teal/spec/fixtures/
 .agents/
