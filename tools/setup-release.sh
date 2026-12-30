@@ -11,6 +11,9 @@
 # the GitHub Actions app if `main` gets a ruleset, approving a staged version, and the first Release run.
 set -euo pipefail
 
+# `gh api` and `npm` would otherwise open a pager on a terminal and wait for `q`.
+export GH_PAGER=cat PAGER=cat NPM_CONFIG_PAGER=cat
+
 REPO="${REPO:-Evermind-sh/prettier-plugin-teal}"
 PKG=@evermind-sh/prettier-plugin-teal
 DIST=dist/packages/prettier-plugin-teal
@@ -23,12 +26,12 @@ run() {
 
 github() {
   # The environment the stage job runs in; only `main` may deploy to it.
-  run gh api -X PUT "repos/$REPO/environments/npm" \
+  run gh api --silent -X PUT "repos/$REPO/environments/npm" \
     -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
-  run gh api -X POST "repos/$REPO/environments/npm/deployment-branch-policies" -f name=main -f type=branch ||
+  run gh api --silent -X POST "repos/$REPO/environments/npm/deployment-branch-policies" -f name=main -f type=branch ||
     echo "  (the main policy may already exist)"
   # SECURITY.md points reporters here.
-  run gh api -X PUT "repos/$REPO/private-vulnerability-reporting"
+  run gh api --silent -X PUT "repos/$REPO/private-vulnerability-reporting"
   # Only repository admins (role 5) and the GitHub Actions app (id 15368) may create, move or delete v* tags.
   if $APPLY && gh api "repos/$REPO/rulesets" --jq '.[].name' | grep -qx 'release tags'; then
     echo "+ ruleset 'release tags' already exists"
