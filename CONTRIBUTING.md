@@ -86,7 +86,7 @@ return`, `feat: support prettier-ignore`, `docs: ...`, `chore: ...`. Pull reques
 
 ## Releasing
 
-Maintainers release from GitHub Actions; see [docs/releasing.md](docs/releasing.md).
+Maintainers release from GitHub Actions; see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Code of conduct
 

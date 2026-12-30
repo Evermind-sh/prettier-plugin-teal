@@ -36,7 +36,8 @@ recorded in Sherman's diary, stream `teal-toolchain`, with paths relative to thi
   add checks or other workflows to it.
 - Pin every GitHub Action to a full commit SHA with its version in a comment.
 - **Never publish to npm or run `nx release` locally.** Releases go only through `.github/workflows/release.yml`
-  (docs/releasing.md); a maintainer approves each staged version with 2FA. Don't rename that workflow or its `npm`
+  (docs/RELEASING.md); a maintainer approves each staged version with 2FA. Don't rename that workflow or its `npm`
   environment: npm's trusted publisher names them.
+- Markdown files are named in SCREAMING_SNAKE_CASE (`RELEASING.md`, `CODE_OF_CONDUCT.md`), wherever they live.
 - Pull request titles are Conventional Commits; they become the changelog. Don't edit `CHANGELOG.md` or the package
   version by hand.

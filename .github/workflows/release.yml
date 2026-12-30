@@ -1,4 +1,4 @@
-# Releases prettier-plugin-teal. Run it from the Actions tab on main (docs/releasing.md).
+# Releases prettier-plugin-teal. Run it from the Actions tab on main (docs/RELEASING.md).
 #
 # 1. release: Nx Release builds the package, picks the version (from Conventional Commits unless one is given) and
 #    writes it into the built package.json, writes CHANGELOG.md, commits, tags v<version>, pushes, and creates the
