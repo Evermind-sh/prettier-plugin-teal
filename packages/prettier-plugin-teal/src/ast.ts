@@ -115,6 +115,7 @@ export interface Type extends Positioned {
 }
 
 export interface Program {
+  source?: string;
   ast: Node;
   tokens: Token[];
   comments: Comment[];

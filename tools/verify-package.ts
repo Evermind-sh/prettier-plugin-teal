@@ -24,6 +24,8 @@ for (const field of [
 }
 for (const file of [
   "src/index.js",
+  "src/worker.js",
+  "src/range.js",
   "src/index.d.ts",
   "src/parse.lua",
   "vendor/tl.lua",

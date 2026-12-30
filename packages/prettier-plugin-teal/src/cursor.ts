@@ -24,7 +24,11 @@ export class Cursor {
   firstMemo: WeakMap<object, number>;
   lastComment: Map<number, number>;
 
-  constructor({ tokens, comments, printWidth }: Program) {
+  source: string;
+  private offsets?: number[];
+
+  constructor({ tokens, comments, printWidth, source = "" }: Program) {
+    this.source = source;
     this.tokens = tokens;
     this.comments = comments;
     this.printWidth = printWidth ?? REFLOW_WIDTH;
@@ -36,6 +40,30 @@ export class Cursor {
     // the last comment attached to each token
     this.lastComment = new Map();
     comments.forEach((c, k) => this.lastComment.set(c.tok, k));
+  }
+
+  // tl columns count UTF-8 bytes. Prettier and String.slice use UTF-16 offsets.
+  // Walk forward once, only for files with an ignore directive or a range.
+  offset(i: number): number {
+    if (!this.offsets) {
+      const bytes = Buffer.from(this.source);
+      let line = 1,
+        start = 0,
+        previous = 0,
+        offset = 0;
+      this.offsets = this.tokens.map((t) => {
+        if (t.kind === "$EOF$") return this.source.length;
+        while (line < t.y) {
+          start = bytes.indexOf(10, start) + 1;
+          line++;
+        }
+        const at = start + t.x - 1;
+        offset += bytes.toString("utf8", previous, at).length;
+        previous = at;
+        return offset;
+      });
+    }
+    return need(this.offsets[i], "source offset", this.token(i));
   }
 
   // --- tokens and positions ---

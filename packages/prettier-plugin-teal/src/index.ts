@@ -7,6 +7,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Parser, Plugin, Printer, SupportLanguage, SupportOptions } from "prettier";
 import type { Comment, Node, Program, Token } from "./ast.ts";
+import { parseAsync } from "./worker.ts";
+import { formatRange } from "./range.ts";
 import { printProgram } from "./printer.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -89,6 +91,10 @@ export function parseTeal(text: string, filepath = "stdin.tl", options: ParseOpt
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+  return decode(out, interpreters);
+}
+
+function decode(out: string | undefined, interpreters: string[]): ParseResult {
   if (out === undefined) {
     throw new Error(
       `prettier-plugin-teal: no Lua interpreter found (tried ${interpreters.join(", ")}). ` +
@@ -96,6 +102,7 @@ export function parseTeal(text: string, filepath = "stdin.tl", options: ParseOpt
     );
   }
   const parsed: unknown = JSON.parse(out);
+  if (typeof parsed === "string") throw new Error(parsed);
   if (!isParseResult(parsed)) throw new Error("prettier-plugin-teal: parse.lua printed no AST");
   return parsed;
 }
@@ -125,12 +132,24 @@ interface TealOptions {
   tealTl?: string;
 }
 
+async function parseFile(text: string, opts: TealOptions) {
+  const interpreters = opts.tealLua ? [opts.tealLua] : DEFAULT_INTERPRETERS;
+  const tl = opts.tealTl ? resolve(opts.tealTl) : BUNDLED_TL;
+  return decode(await parseAsync(text, opts.filepath ?? "stdin.tl", interpreters, tl, PARSE_TIMEOUT_MS), interpreters);
+}
+
 export const parsers: Record<string, Parser<TealRoot>> = {
   teal: {
-    // Prettier attaches anything under a `comments` key itself, so the comments go under another name.
-    parse: (text, prettierOptions) => {
+    // Prettier 3 only recognizes built-in parsers in calculateRange. Its range path
+    // retains the preprocessed text when no source elements are recognized.
+    async preprocess(text, opts) {
+      if (!opts.rangeStart && (opts.rangeEnd ?? Infinity) >= text.length) return text;
+      return formatRange(text, await parseFile(text, opts), opts);
+    },
+    // Keep comments out of Prettier’s automatic comment attachment.
+    parse: async (text, prettierOptions) => {
       const opts = prettierOptions as TealOptions;
-      const { ast, tokens, comments } = parseTeal(text, opts.filepath, { lua: opts.tealLua, tl: opts.tealTl });
+      const { ast, tokens, comments } = await parseFile(text, opts);
       return { type: "teal", ast, tokens, teal_comments: comments };
     },
     astFormat: "teal",
@@ -144,6 +163,7 @@ export const printers: Record<string, Printer<TealRoot>> = {
     print: (path, options) => {
       const node = path.node;
       return printProgram({
+        source: options.originalText,
         ast: node.ast,
         tokens: node.tokens,
         comments: node.teal_comments,
