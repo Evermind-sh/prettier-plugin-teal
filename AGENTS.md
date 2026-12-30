@@ -35,9 +35,8 @@ with paths relative to this repo; never commit claim records (prompt times, sess
 - `vendor/tl.lua` is upstream tl 0.24.8, unmodified. Never edit it; replace it whole to update tl (CONTRIBUTING.md).
 - Keep the supply-chain settings in `pnpm-workspace.yaml` (`minimumReleaseAge`, `trustPolicy`, `blockExoticSubdeps`,
   `strictDepBuilds`). If an install trips one, ask before adding an exception.
-- Pin every GitHub Action to a full commit SHA with its version in a comment.
-- **Never publish to npm or run `nx release` locally.** Releases go only through `.github/workflows/release.yml`
-  (docs/releasing.md); a maintainer approves each staged version with 2FA. Don't rename that workflow or its `npm`
-  environment: npm's trusted publisher names them.
+- CI is Nx Cloud CI only (`.nx/pipelines/ci.yaml`); the repo has no GitHub Actions workflows. Don't add any.
+- **Never publish to npm or run `nx release` locally.** There is no release process yet (docs/releasing.md); a
+  maintainer decides how releases will work before anything is published.
 - Pull request titles are Conventional Commits; they become the changelog. Don't edit `CHANGELOG.md` or the package
   version by hand.

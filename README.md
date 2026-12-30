@@ -135,9 +135,7 @@ and run the tests. Everyone taking part follows the [code of conduct](CODE_OF_CO
 
 ## Security
 
-Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes. Every release is published from GitHub
-Actions through npm trusted publishing, with a provenance attestation that links the package to the commit and
-workflow that built it. Check it with `npm audit signatures`.
+Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Licence
 
