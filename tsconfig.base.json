@@ -17,6 +17,9 @@
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": {
+      "prettier-plugin-teal": ["./packages/prettier-plugin-teal/src/index.ts"]
+    }
   }
 }

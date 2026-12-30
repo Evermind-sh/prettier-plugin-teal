@@ -36,8 +36,8 @@ jobs:
       - name: Install ${{ matrix.lua }}
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ${{ matrix.lua }}
       - run: pnpm install --frozen-lockfile
-      - name: Type-check, test, build and smoke-test the built package
-        run: pnpm nx run-many -t typecheck test smoke
+      - name: Type-check, test, build, verify and smoke-test the built package
+        run: pnpm nx run-many -t typecheck test verify-package smoke
       - name: Check formatting
         if: matrix.lua == 'luajit'
         run: pnpm format:check

@@ -1,8 +1,8 @@
 # Releases prettier-plugin-teal. Run it from the Actions tab on main (docs/releasing.md).
 #
-# 1. release: Nx Release picks the version (from Conventional Commits unless one is given), writes CHANGELOG.md and
-#    package.json, commits, tags v<version>, pushes, and creates the GitHub release with the changelog. Then it builds
-#    and packs the tarball. This job has no npm credentials.
+# 1. release: Nx Release builds the package, picks the version (from Conventional Commits unless one is given) and
+#    writes it into the built package.json, writes CHANGELOG.md, commits, tags v<version>, pushes, and creates the
+#    GitHub release with the changelog. Then it checks and packs the built package. This job has no npm credentials.
 # 2. stage: stages that exact tarball on npm with trusted publishing (OIDC, no token) and provenance. It runs no
 #    install scripts and no project code. A maintainer then approves the staged version on npm with 2FA.
 #
@@ -71,10 +71,12 @@ jobs:
           if [ "$FIRST_RELEASE" = true ]; then args+=(--first-release); fi
           if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
           pnpm nx release "${args[@]}"
-      - name: Build, smoke-test and pack
+      - name: Check and pack the built package
         id: pack
+        # Nx Release built dist/ (preVersionCommand) and wrote the new version into its package.json. Don't rebuild:
+        # that would put the source manifest's placeholder version back.
         run: |
-          pnpm nx run prettier-plugin-teal:smoke --skip-nx-cache
+          pnpm nx run-many -t verify-package smoke --exclude-task-dependencies --skip-nx-cache
           mkdir -p out
           npm pack ./dist/packages/prettier-plugin-teal --pack-destination out
           echo "version=$(node -p 'require("./dist/packages/prettier-plugin-teal/package.json").version')" >> "$GITHUB_OUTPUT"

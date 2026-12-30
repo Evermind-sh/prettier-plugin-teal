@@ -44,19 +44,20 @@ packages/prettier-plugin-teal/
   src/comment-text.ts reflowing long comments
   vendor/tl.lua       the bundled Teal compiler (tl 0.24.8), unmodified
   spec/               vitest specs and fixtures
-tools/                build helpers (assembling the package, the smoke test)
+tools/                checks on the built package (verify-package.ts, smoke.ts)
 ```
 
 ## Commands
 
-| Command                              | What it does                                                      |
-| ------------------------------------ | ----------------------------------------------------------------- |
-| `pnpm test`                          | Runs the specs                                                    |
-| `pnpm typecheck`                     | Type-checks the source and specs                                  |
-| `pnpm build`                         | Builds the package into `dist/packages/prettier-plugin-teal`      |
-| `pnpm nx smoke prettier-plugin-teal` | Builds, then formats a file with the built package                |
-| `pnpm check`                         | Everything CI runs: type-check, tests, build and the format check |
-| `pnpm format`                        | Formats the repo with Prettier                                    |
+| Command                                       | What it does                                                                |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| `pnpm test`                                   | Runs the specs                                                              |
+| `pnpm typecheck`                              | Type-checks the source and specs                                            |
+| `pnpm build`                                  | Builds the package into `dist/packages/prettier-plugin-teal`                |
+| `pnpm nx verify-package prettier-plugin-teal` | Builds, then checks the package has no dependencies and every runtime file  |
+| `pnpm nx smoke prettier-plugin-teal`          | Builds, installs the packed package in a scratch project and formats a file |
+| `pnpm check`                                  | Everything CI runs: type-check, tests, build and the format check           |
+| `pnpm format`                                 | Formats the repo with Prettier                                              |
 
 Set `TEAL_LUA` to run the specs under another interpreter, for example `TEAL_LUA=lua5.4 pnpm test`. CI runs them under
 LuaJIT, Lua 5.1 and Lua 5.4.

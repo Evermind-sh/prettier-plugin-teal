@@ -8,20 +8,25 @@
     "build": "nx run prettier-plugin-teal:build",
     "test": "nx run prettier-plugin-teal:test",
     "typecheck": "nx run prettier-plugin-teal:typecheck",
-    "check": "nx run-many -t typecheck test smoke && pnpm format:check",
+    "check": "nx run-many -t typecheck test verify-package smoke && pnpm format:check",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@nx/js": "24.2.1",
+    "@nx/vitest": "24.2.1",
     "@types/node": "26.6.12",
     "nx": "24.2.1",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   },
   "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=24"
+  },
+  "nx": {
+    "includedScripts": []
   }
 }

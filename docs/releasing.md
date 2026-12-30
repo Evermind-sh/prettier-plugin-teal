@@ -8,10 +8,11 @@ a laptop, and the repo holds no npm token.
 1. A maintainer runs **Release** from the Actions tab on `main`.
 2. The `release` job tests the code, then runs [Nx Release](https://nx.dev/docs/guides/nx-release). It picks the version
    from the Conventional Commits since the last tag (`feat` is a minor bump, `fix` a patch, `!` or `BREAKING CHANGE`
-   a major one) unless a version is given. It writes `CHANGELOG.md` and the version in
-   `packages/prettier-plugin-teal/package.json`, commits `chore(release): <version>`, tags `v<version>`, pushes both, and
-   creates the GitHub release with the changelog entry. It then builds, smoke-tests and packs the tarball. This job has
-   no npm credentials.
+   a major one) unless a version is given. It builds the package first and writes the version into the built
+   `dist/packages/prettier-plugin-teal/package.json`; the source manifest keeps `0.0.0`, and the current version is read
+   from the latest `v*` tag. It writes `CHANGELOG.md`, commits `chore(release): <version>`, tags `v<version>`, pushes
+   both, and creates the GitHub release with the changelog entry. It then checks the built package (no dependencies,
+   every runtime file present), smoke-tests it and packs the tarball. This job has no npm credentials.
 3. The `stage` job runs in the `npm` environment. It stages that exact tarball with `npm stage publish`, authenticated
    by [trusted publishing](https://docs.npmjs.com/trusted-publishers) (a short-lived OIDC token, no secret). npm
    attaches a [provenance attestation](https://docs.npmjs.com/generating-provenance-statements) linking the package to
@@ -58,7 +59,7 @@ with a staged publish from a maintainer's machine, which needs 2FA to approve an
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm nx run prettier-plugin-teal:smoke     # builds dist/packages/prettier-plugin-teal
+pnpm nx run prettier-plugin-teal:build     # builds dist/packages/prettier-plugin-teal
 npm login                                  # an npm account with 2FA turned on
 npm stage publish ./dist/packages/prettier-plugin-teal --provenance=false
 npm stage list prettier-plugin-teal        # npm has published the 0.0.0-stage placeholder

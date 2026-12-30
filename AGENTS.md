@@ -25,11 +25,13 @@ Sherman's `tools/prettier-plugin-teal/`, where its history and the reasons behin
 This repo is public, so it keeps no SR&ED diary. Record formatter work in Sherman's diary, stream `teal-toolchain`,
 with paths relative to this repo; never commit claim records (prompt times, session bounds, hours) here.
 
-- Nx + pnpm workspace with one project, `packages/prettier-plugin-teal`. `pnpm check` runs everything CI runs:
-  type-check, the vitest specs, the build, a smoke test of the built package and the format check.
+- Nx + pnpm workspace with one publishable project, `packages/prettier-plugin-teal` (generated with `@nx/js:library`):
+  `build` is `@nx/js:tsc` into `dist/packages/prettier-plugin-teal`, `test` is inferred by the `@nx/vitest` plugin,
+  and `typecheck`, `verify-package` and `smoke` are in its `project.json`. `pnpm check` runs everything CI runs.
+  Use Nx generators for new projects (`nx g … --no-interactive`).
 - The specs need LuaJIT or Lua 5.1-5.4 on `PATH`; `TEAL_LUA=lua5.4 pnpm test` picks one.
 - The published package has **no `dependencies`, `devDependencies` or `optionalDependencies`**: Prettier is its only
-  peer, and `tools/assemble.ts` fails the build if that changes. Tools go in the root `package.json`.
+  peer, and `nx verify-package` fails if the built manifest has any. Tools go in the root `package.json`.
 - `vendor/tl.lua` is upstream tl 0.24.8, unmodified. Never edit it; replace it whole to update tl (CONTRIBUTING.md).
 - Keep the supply-chain settings in `pnpm-workspace.yaml` (`minimumReleaseAge`, `trustPolicy`, `blockExoticSubdeps`,
   `strictDepBuilds`). If an install trips one, ask before adding an exception.

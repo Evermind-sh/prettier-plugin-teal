@@ -2,34 +2,53 @@
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
-    "production": ["default", "!{projectRoot}/spec/**/*", "!{projectRoot}/vitest.config.ts"],
+    "production": [
+      "default",
+      "!{projectRoot}/spec/**/*",
+      "!{projectRoot}/vitest.config.mts",
+      "!{projectRoot}/tsconfig.spec.json"
+    ],
     "sharedGlobals": ["{workspaceRoot}/tsconfig.base.json", "{workspaceRoot}/package.json"],
-    "lua": [{ "runtime": "luajit -v 2>/dev/null || lua -v 2>&1 || echo no lua" }, { "env": "TEAL_LUA" }]
+    "lua": [
+      {
+        "runtime": "luajit -v 2>/dev/null || lua -v 2>&1 || echo no lua"
+      },
+      {
+        "env": "TEAL_LUA"
+      }
+    ]
   },
   "targetDefaults": {
-    "build": {
+    "typecheck": {
       "cache": true,
-      "inputs": [
-        "production",
-        "{workspaceRoot}/README.md",
-        "{workspaceRoot}/LICENSE",
-        "{workspaceRoot}/tools/assemble.ts"
-      ]
+      "inputs": ["default"]
     },
-    "typecheck": { "cache": true, "inputs": ["default"] },
-    "test": { "cache": true, "inputs": ["default", "lua"] }
+    "test": {
+      "cache": true,
+      "inputs": ["default", "lua"]
+    },
+    "@nx/js:tsc": {
+      "cache": true,
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production", "{workspaceRoot}/README.md", "{workspaceRoot}/LICENSE"]
+    }
   },
   "release": {
     "projects": ["prettier-plugin-teal"],
-    "releaseTag": { "pattern": "v{version}" },
+    "releaseTag": {
+      "pattern": "v{version}"
+    },
     "version": {
+      "preVersionCommand": "pnpm exec nx run-many -t build",
       "conventionalCommits": true
     },
     "changelog": {
       "workspaceChangelog": {
         "file": "{workspaceRoot}/CHANGELOG.md",
         "createRelease": "github",
-        "renderOptions": { "authors": false }
+        "renderOptions": {
+          "authors": false
+        }
       },
       "projectChangelogs": false
     },
@@ -37,5 +56,14 @@
       "commitMessage": "chore(release): {version}"
     }
   },
-  "analytics": false
+  "analytics": false,
+  "plugins": [
+    {
+      "plugin": "@nx/vitest",
+      "options": {
+        "testTargetName": "test",
+        "ciTargetName": "test-ci"
+      }
+    }
+  ]
 }
