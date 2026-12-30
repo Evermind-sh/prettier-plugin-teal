@@ -22,7 +22,7 @@ CircleCI. Nx Cloud CI has no OIDC identity tokens and no manual trigger, so it c
    attaches a [provenance attestation](https://docs.npmjs.com/generating-provenance-statements) linking the package to
    the commit and the workflow run. This job installs nothing and runs no project code.
 4. A maintainer reviews the staged version on npmjs.com (**Staged Packages**) or with `npm stage list
-prettier-plugin-teal` and `npm stage view <id>`, then approves it with two-factor authentication (`npm stage
+@evermind-sh/prettier-plugin-teal` and `npm stage view <id>`, then approves it with two-factor authentication (`npm stage
 approve <id>` or **Approve**). Only then is it public.
 
 A version with a prerelease part (`1.2.0-beta.0`) goes to the `next` dist-tag; any other goes to `latest`.
@@ -35,7 +35,7 @@ A version with a prerelease part (`1.2.0-beta.0`) goes to the `next` dist-tag; a
 3. Run it again with **Dry run** cleared. Leave **version** as `auto`, or give `patch`, `minor`, `major`, a prerelease
    kind or an exact version.
 4. Approve the staged version on npm with 2FA. Check the package page shows the provenance badge, and that
-   `npm view prettier-plugin-teal version` gives the new version.
+   `npm view @evermind-sh/prettier-plugin-teal version` gives the new version.
 
 If `stage` fails after `release` succeeded, the tag and GitHub release already exist. Fix the cause and rerun only the
 failed job (**Re-run failed jobs**): it stages the same tarball.
@@ -51,24 +51,28 @@ trust a workflow that exists.
    points reporters to) and adds a tag ruleset so only admins and the GitHub Actions app can create, move or delete `v*`
    tags. Optionally add yourself as a required reviewer on the `npm` environment (Settings → Environments → npm), so the
    stage job waits for a click. Keep the repo public: npm only generates provenance for public repos.
-2. **Create the package on npm** (an npm account with 2FA, npm 11.15 or later): `tools/setup-release.sh bootstrap
+2. **Create the npm organization** (not scriptable): the package is `@evermind-sh/prettier-plugin-teal`, so the
+   `evermind-sh` scope must exist first. On npmjs.com choose **Add Organization**, name it `evermind-sh` and pick the
+   free plan (public packages need no paid plan). Make yourself an owner, turn on 2FA for the account, and
+   (Organization → Settings) require 2FA for members.
+3. **Create the package on npm** (an npm account with 2FA, npm 11.15 or later): `tools/setup-release.sh bootstrap
 --apply`. npm configures trusted publishing per package and the package does not exist until something is staged, so
    this stages a placeholder and rejects it. Nothing becomes public.
-3. **Add the trusted publisher**: `tools/setup-release.sh trust --apply`. It allows only `release.yml` in the `npm`
+4. **Add the trusted publisher**: `tools/setup-release.sh trust --apply`. It allows only `release.yml` in the `npm`
    environment, and only `npm stage publish`, so every automated publish needs a maintainer's 2FA approval. On npmjs.com
    it appears under the package's Settings → Trusted Publisher.
-4. **Disallow tokens** (not scriptable): npmjs.com → the package → Settings → Publishing access → **Require two-factor
+5. **Disallow tokens** (not scriptable): npmjs.com → the package → Settings → Publishing access → **Require two-factor
    authentication and disallow tokens**. Trusted publishing keeps working; no token, stolen or not, can publish.
-5. **If `main` gets a ruleset** (for example one that requires the Nx Cloud check), give the GitHub Actions app a bypass
+6. **If `main` gets a ruleset** (for example one that requires the Nx Cloud check), give the GitHub Actions app a bypass
    for it, or the `release` job cannot push the release commit.
-6. **Run the first release within 2 days of step 3**, or npm expires the trusted publisher and you repeat step 3:
+7. **Run the first release within 2 days of step 4**, or npm expires the trusted publisher and you repeat step 4:
    **Release** with **first-release** ticked and **version** `0.1.0` (or the one you want), first with **Dry run** ticked
    and then cleared. Then approve the staged version as above.
 
 ### Checking it worked
 
 - The package page shows the provenance badge and links to the workflow run.
-- `npm view prettier-plugin-teal version` gives the new version.
+- `npm view @evermind-sh/prettier-plugin-teal version` gives the new version.
 - `npm audit signatures` in a project that installs the package reports a verified attestation for it.
 - The package's settings on npmjs.com list the trusted publisher with only staged publishing allowed, and tokens
   disallowed.

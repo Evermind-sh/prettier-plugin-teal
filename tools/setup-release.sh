@@ -2,7 +2,8 @@
 # One-time release setup (docs/RELEASING.md). Each step prints what it would run; add --apply to run it.
 #
 #   tools/setup-release.sh github      GitHub: the `npm` environment, private vulnerability reporting, the v* tag ruleset
-#   tools/setup-release.sh bootstrap   npm: stage a placeholder so the package exists, then reject it
+#   tools/setup-release.sh bootstrap   npm: stage a placeholder so the package exists, then reject it (needs the
+#                                      @evermind-sh npm organization, see docs/RELEASING.md)
 #   tools/setup-release.sh trust       npm: add the trusted publisher (release.yml, environment npm, stage-only)
 #
 # Run `github` as a repo admin with `gh auth login` done, and the npm steps from an account that owns the package with
@@ -11,7 +12,7 @@
 set -euo pipefail
 
 REPO="${REPO:-Evermind-sh/prettier-plugin-teal}"
-PKG=prettier-plugin-teal
+PKG=@evermind-sh/prettier-plugin-teal
 DIST=dist/packages/prettier-plugin-teal
 APPLY=false
 
@@ -46,6 +47,7 @@ bootstrap() {
   # npm sets up trusted publishing per package, and the package does not exist until something is staged or published.
   # The placeholder is rejected, never approved, so nothing becomes public.
   run npm whoami
+  run npm org ls evermind-sh
   run pnpm install --frozen-lockfile
   run pnpm nx run prettier-plugin-teal:build
   run npm stage publish "./$DIST" --provenance=false

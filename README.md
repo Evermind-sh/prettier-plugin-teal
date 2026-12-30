@@ -1,4 +1,4 @@
-# prettier-plugin-teal
+# @evermind-sh/prettier-plugin-teal
 
 A [Prettier](https://prettier.io) plugin that formats [Teal](https://github.com/teal-language/tl), the typed dialect
 of Lua.
@@ -40,11 +40,11 @@ end
 ## Install
 
 ```sh
-npm install --save-dev prettier prettier-plugin-teal
+npm install --save-dev prettier @evermind-sh/prettier-plugin-teal
 # or
-pnpm add --save-dev prettier prettier-plugin-teal
+pnpm add --save-dev prettier @evermind-sh/prettier-plugin-teal
 # or
-yarn add --dev prettier prettier-plugin-teal
+yarn add --dev prettier @evermind-sh/prettier-plugin-teal
 ```
 
 ## Usage
@@ -53,7 +53,7 @@ Add the plugin to your [Prettier configuration](https://prettier.io/docs/configu
 
 ```json
 {
-  "plugins": ["prettier-plugin-teal"]
+  "plugins": ["@evermind-sh/prettier-plugin-teal"]
 }
 ```
 
@@ -71,7 +71,7 @@ Teal files often use tabs. To format only `.tl` files with their own settings, p
     {
       "files": "*.tl",
       "options": {
-        "plugins": ["prettier-plugin-teal"],
+        "plugins": ["@evermind-sh/prettier-plugin-teal"],
         "useTabs": true,
         "tabWidth": 4,
         "printWidth": 120
@@ -88,7 +88,7 @@ import * as prettier from "prettier";
 
 const formatted = await prettier.format(source, {
   filepath: "example.tl",
-  plugins: ["prettier-plugin-teal"],
+  plugins: ["@evermind-sh/prettier-plugin-teal"],
 });
 ```
 
@@ -105,7 +105,7 @@ For example, to parse with the tl a LuaRocks tree installs:
 
 ```json
 {
-  "plugins": ["prettier-plugin-teal"],
+  "plugins": ["@evermind-sh/prettier-plugin-teal"],
   "tealTl": "lua_modules/share/lua/5.1/tl.lua"
 }
 ```
