@@ -40,37 +40,35 @@ A version with a prerelease part (`1.2.0-beta.0`) goes to the `next` dist-tag; a
 If `stage` fails after `release` succeeded, the tag and GitHub release already exist. Fix the cause and rerun only the
 failed job (**Re-run failed jobs**): it stages the same tarball.
 
-## One-time setup
+## Setup the release depends on
 
-Done once, by an owner of the GitHub repo and the npm package. `tools/setup-release.sh` does the scriptable parts: each
-subcommand prints what it would run, and `--apply` runs it. Merge the release workflow to `main` first; npm can only
-trust a workflow that exists.
+Already done. Keep it as it is, and use this list to rebuild it if the repo or package ever moves. Each setting can be
+changed with the commands shown.
 
-1. **GitHub** (repo admin, `gh auth login` done): `tools/setup-release.sh github --apply`. It creates the `npm`
-   environment (deployment branches limited to `main`), turns on private vulnerability reporting (which SECURITY.md
-   points reporters to) and adds a tag ruleset so only admins can move or delete `v*`
-   tags. Optionally add yourself as a required reviewer on the `npm` environment (Settings → Environments → npm), so the
-   stage job waits for a click. Keep the repo public: npm only generates provenance for public repos.
-2. **Create the npm organization** (not scriptable): the package is `@evermind-sh/prettier-plugin-teal`, so the
-   `evermind-sh` scope must exist first. On npmjs.com choose **Add Organization**, name it `evermind-sh` and pick the
-   free plan (public packages need no paid plan). Make yourself an owner, turn on 2FA for the account, and
-   (Organization → Settings) require 2FA for members.
-3. **Create the package on npm** (an npm account with 2FA, npm 11.15 or later): `tools/setup-release.sh bootstrap
---apply`. `npm trust` only works on a package that exists, and a staged version that is rejected never becomes one,
-   so this publishes the built `0.0.0` as a placeholder (2FA in the browser, no provenance outside CI). After the first
-   real release, deprecate it: `npm deprecate @evermind-sh/prettier-plugin-teal@0.0.0 "placeholder, use 0.1.0 or later"`.
-4. **Add the trusted publisher**: `tools/setup-release.sh trust --apply`. It allows only `release.yml` in the `npm`
-   environment, and only `npm stage publish`, so every automated publish needs a maintainer's 2FA approval. On npmjs.com
-   it appears under the package's Settings → Trusted Publisher.
-5. **Disallow tokens** (not scriptable): npmjs.com → the package → Settings → Publishing access → **Require two-factor
-   authentication and disallow tokens**. Trusted publishing keeps working; no token, stolen or not, can publish.
-6. **Keep `main` free of rules that block direct pushes** (a ruleset or branch protection that requires pull requests
-   or status checks). The `release` job pushes the release commit with the Actions token, and GitHub does not let the
-   Actions app bypass a ruleset, so such a rule makes the job fail. If `main` needs one, change the job to push with a
-   GitHub App token first.
-7. **Run the first release within 2 days of step 4**, or npm expires the trusted publisher and you repeat step 4:
-   **Release** with **first-release** ticked and **version** `0.1.0` (or the one you want), first with **Dry run** ticked
-   and then cleared. Then approve the staged version as above.
+- **`npm` environment** on GitHub, with deployment branches limited to `main`. The stage job runs in it. Optionally add
+  a required reviewer (Settings → Environments → npm) so the stage job waits for a click.
+  `gh api -X PUT repos/Evermind-sh/prettier-plugin-teal/environments/npm -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'`,
+  then `gh api -X POST repos/Evermind-sh/prettier-plugin-teal/environments/npm/deployment-branch-policies -f name=main -f type=branch`.
+- **Private vulnerability reporting**, which SECURITY.md points reporters to:
+  `gh api -X PUT repos/Evermind-sh/prettier-plugin-teal/private-vulnerability-reporting`.
+- **A tag ruleset, "release tags"**, so only repository admins (role 5) can move or delete a `v*` tag. It restricts
+  `update` and `deletion` only: the release job creates tags with the Actions token, and GitHub does not let the
+  Actions app bypass a ruleset.
+- **The `evermind-sh` npm organization** (free plan; public packages need no paid plan), with 2FA required for members.
+- **The package on npm.** `npm trust` only works on a package that exists, and a staged version that is rejected never
+  becomes one, so `0.0.0` was published by hand as a placeholder (`npm publish ./dist/packages/prettier-plugin-teal
+--access public --provenance=false`) and later deprecated.
+- **The trusted publisher**, which allows only `release.yml` in the `npm` environment and only `npm stage publish`, so
+  every automated publish needs a maintainer's 2FA approval: `npm trust github @evermind-sh/prettier-plugin-teal
+--file release.yml --repo Evermind-sh/prettier-plugin-teal --env npm --allow-stage-publish`. It appears under the
+  package's Settings → Trusted Publisher on npmjs.com.
+- **Tokens disallowed**: npmjs.com → the package → Settings → Publishing access → **Require two-factor authentication
+  and disallow tokens**. Trusted publishing keeps working; no token, stolen or not, can publish.
+- **`main` free of rules that block direct pushes** (a ruleset or branch protection that requires pull requests or
+  status checks). The `release` job pushes the release commit with the Actions token, and GitHub does not let the
+  Actions app bypass a ruleset, so such a rule makes the job fail. If `main` needs one, change the job to push with a
+  GitHub App token first.
+- **A public repo**: npm only generates provenance for public repos.
 
 ### Checking it worked
 

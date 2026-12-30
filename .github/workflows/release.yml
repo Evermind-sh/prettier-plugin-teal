@@ -18,10 +18,6 @@ on:
         required: true
         default: auto
         type: string
-      first-release:
-        description: "First release: no earlier tag, changelog or published version to expect"
-        type: boolean
-        default: false
       dry-run:
         description: "Dry run: show what would happen, change and publish nothing"
         type: boolean
@@ -62,14 +58,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SPECIFIER: ${{ inputs.version }}
-          FIRST_RELEASE: ${{ inputs.first-release }}
           DRY_RUN: ${{ inputs.dry-run }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           args=(--skip-publish)
           if [ "$SPECIFIER" != auto ]; then args+=("$SPECIFIER"); fi
-          if [ "$FIRST_RELEASE" = true ]; then args+=(--first-release); fi
           if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
           pnpm nx release "${args[@]}"
       - name: Check and pack the built package
