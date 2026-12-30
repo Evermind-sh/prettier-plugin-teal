@@ -76,10 +76,12 @@ jobs:
         id: pack
         # Nx Release built dist/ (preVersionCommand) and wrote the new version into its package.json. Don't rebuild:
         # that would put the source manifest's placeholder version back.
-        # --skip-nx-cache stays here: verify-package's cache key is the source, not the dist/ that Nx Release just wrote,
-        # so a cache hit would report an old pass instead of checking the tarball being released.
+        # The same checks as the verify-package and smoke targets, run directly: no Nx cache sits between them and the
+        # dist/ that Nx Release just wrote. (The targets' cache keys cover the build they depend on, but this step
+        # runs without it, so there would be nothing for the key to cover.)
         run: |
-          pnpm nx run-many -t verify-package smoke --exclude-task-dependencies --skip-nx-cache
+          node tools/verify-package.ts dist/packages/prettier-plugin-teal
+          node tools/smoke.ts dist/packages/prettier-plugin-teal
           mkdir -p out
           tarball=$(npm pack ./dist/packages/prettier-plugin-teal --pack-destination out --silent)
           echo "tarball=$tarball" >> "$GITHUB_OUTPUT"

@@ -56,7 +56,11 @@
       "executor": "nx:run-commands",
       "dependsOn": ["build"],
       "cache": true,
-      "inputs": ["production", "{workspaceRoot}/tools/verify-package.ts"],
+      "inputs": [
+        "production",
+        "{workspaceRoot}/tools/verify-package.ts",
+        { "dependentTasksOutputFiles": "**/*", "transitive": false }
+      ],
       "options": {
         "command": "node tools/verify-package.ts dist/packages/prettier-plugin-teal"
       }
