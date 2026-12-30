@@ -57,7 +57,7 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends luajit
       - run: pnpm install --frozen-lockfile
       - name: Type-check and test
-        run: pnpm nx run-many -t typecheck test --skip-nx-cache
+        run: pnpm nx run-many -t typecheck test
       - name: Version, changelog, tag and GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -76,6 +76,8 @@ jobs:
         id: pack
         # Nx Release built dist/ (preVersionCommand) and wrote the new version into its package.json. Don't rebuild:
         # that would put the source manifest's placeholder version back.
+        # --skip-nx-cache stays here: verify-package's cache key is the source, not the dist/ that Nx Release just wrote,
+        # so a cache hit would report an old pass instead of checking the tarball being released.
         run: |
           pnpm nx run-many -t verify-package smoke --exclude-task-dependencies --skip-nx-cache
           mkdir -p out
