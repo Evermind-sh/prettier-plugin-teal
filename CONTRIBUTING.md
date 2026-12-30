@@ -80,13 +80,13 @@ LuaJIT, Lua 5.1 and Lua 5.4.
 return`, `feat: support prettier-ignore`, `docs: ...`, `chore: ...`. Pull requests are squash-merged, so the title
   becomes the commit on `main`, and the release notes are built from those titles: `feat` is a minor release, `fix` a
   patch, and a `!` after the type (`feat!:`) or a `BREAKING CHANGE:` footer a major one.
-- Don't edit `CHANGELOG.md` or the version in `package.json`; releases write both.
+- Don't edit `CHANGELOG.md` or the version in `package.json`; the release workflow writes both.
 - Don't change `vendor/tl.lua` by hand. To update tl, replace the file with an upstream release, update the version
   in the README and the `tealTl` option's description, and note it in the pull request.
 
 ## Releasing
 
-There is no automated release process yet; see [docs/releasing.md](docs/releasing.md).
+Maintainers release from GitHub Actions; see [docs/releasing.md](docs/releasing.md).
 
 ## Code of conduct
 
