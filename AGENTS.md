@@ -17,10 +17,7 @@ _Generated from Evermind's home repo; edits to this block are overwritten._
 `prettier-plugin-teal`, the Prettier plugin for Teal, published to npm as `@evermind-sh/prettier-plugin-teal`, an open
 source package.
 
-This repo is public and keeps no diary or time records: never commit claim records (prompt times, session bounds,
-hours) here. _Evermind staff only, everyone else can skip this:_ the plugin was moved here from Sherman's
-`tools/prettier-plugin-teal/`, whose `iterations/` and `sred/` hold its earlier history, and formatter work is
-recorded in Sherman's diary, stream `teal-toolchain`, with paths relative to this repo.
+Don't commit time-tracking or session records here.
 
 - Nx + pnpm workspace with one publishable project, `packages/prettier-plugin-teal` (generated with `@nx/js:library`):
   `build` is `@nx/js:tsc` into `dist/packages/prettier-plugin-teal`, `test` is inferred by the `@nx/vitest` plugin,
