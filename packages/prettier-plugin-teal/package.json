@@ -1,5 +1,5 @@
 {
-  "name": "prettier-plugin-teal",
+  "name": "@evermind-sh/prettier-plugin-teal",
   "version": "0.0.0",
   "description": "A Prettier plugin that formats Teal (.tl), parsing with the Teal compiler's own parser",
   "keywords": [

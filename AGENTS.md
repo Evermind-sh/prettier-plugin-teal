@@ -14,7 +14,8 @@ _Generated from Evermind's home repo; edits to this block are overwritten._
 
 ## This repo
 
-`prettier-plugin-teal`, the Prettier plugin for Teal, published to npm as an open source package.
+`prettier-plugin-teal`, the Prettier plugin for Teal, published to npm as `@evermind-sh/prettier-plugin-teal`, an open
+source package.
 
 This repo is public and keeps no diary or time records: never commit claim records (prompt times, session bounds,
 hours) here. _Evermind staff only, everyone else can skip this:_ the plugin was moved here from Sherman's
