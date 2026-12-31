@@ -29,6 +29,10 @@ concurrency:
   group: release
   cancel-in-progress: false
 
+env:
+  # Build and test everything on this runner: never take a task's output from Nx Cloud's remote cache in a release.
+  NX_NO_CLOUD: "true"
+
 jobs:
   release:
     name: Version, changelog and GitHub release

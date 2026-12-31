@@ -50,7 +50,8 @@
           "authors": false
         }
       },
-      "projectChangelogs": false
+      "projectChangelogs": false,
+      "automaticFromRef": true
     },
     "git": {
       "commitMessage": "chore(release): {version}"
