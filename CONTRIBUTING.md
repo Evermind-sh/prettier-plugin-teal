@@ -62,7 +62,7 @@ tools/                checks on the built package (verify-package.ts, smoke.ts)
 | `pnpm format`                                 | Formats the repo with Prettier                                              |
 
 Set `TEAL_LUA` to run the specs under another interpreter, for example `TEAL_LUA=lua5.4 pnpm test`. CI runs them under
-LuaJIT, Lua 5.1 and Lua 5.4.
+LuaJIT.
 
 ## Writing tests
 
